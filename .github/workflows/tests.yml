@@ -23,6 +23,17 @@ jobs:
         run: |
           gem install cocoapods -v 1.16.2 --no-document
           pod _1.16.2_ install
+      - name: Capture generated CocoaPods changes
+        run: |
+          git add -A -- Podfile.lock Pods
+          git diff --cached --binary -- Podfile.lock Pods > "$RUNNER_TEMP/cocoapods-generated.patch"
+      - name: Upload generated CocoaPods changes
+        uses: actions/upload-artifact@v7
+        with:
+          name: cocoapods-generated
+          path: ${{ runner.temp }}/cocoapods-generated.patch
+          retention-days: 7
+          if-no-files-found: error
       - name: Prepare iOS Simulator
         id: simulator
         run: bash Scripts/prepare-ios-simulator.sh

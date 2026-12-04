@@ -9,7 +9,6 @@ target 'RxSwiftMVVM' do
   pod 'RxCocoa'
   pod 'RxSwift'
   pod 'Action'
-  pod 'RxWebKit'
   pod 'APIKit'
 
   target 'RxSwiftMVVMTests' do

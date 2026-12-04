@@ -67,6 +67,9 @@ The Podfile applies the initializer-inheritance workaround documented in
 locked RxCocoa 4.x sources on each installation. This keeps the sample's existing
 dependency APIs while allowing them to compile with current Swift compilers.
 
+The detail screen observes `WKWebView` loading through RxCocoa directly, so it
+no longer requires RxWebKit or its incompatible legacy delegate wrappers.
+
 ### Search behavior
 
 The list loads up to 100 repositories per page and stops after a short or empty

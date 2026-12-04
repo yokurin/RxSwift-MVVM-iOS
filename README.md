@@ -28,7 +28,36 @@ See Source code [here](https://github.com/yokurin/RxSwift-MVVM-iOS/tree/master/R
 
 ### Unit Test 
 
-WIP ... 
+The tests use an injected search function, so they do not contact GitHub. They
+cover nullable descriptions, page boundaries, duplicate results, failed-page
+retries, and repeated triggers while a request is running.
+
+Install the versions in `Podfile.lock`, then open the workspace and run
+**Product > Test** with the shared `RxSwiftMVVM` scheme:
+
+```sh
+gem install cocoapods -v 1.16.2 --no-document
+pod _1.16.2_ install
+xcodebuild test \
+  -workspace RxSwiftMVVM.xcworkspace \
+  -scheme RxSwiftMVVM \
+  -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+Choose an installed simulator when running locally. The GitHub Actions workflow
+uses Xcode 16.4 on macOS 15. Library versions remain pinned by `Podfile.lock`;
+use `pod install` to preserve them.
+
+### Search behavior
+
+The list loads up to 100 repositories per page and stops after a short or empty
+page, or at GitHub's [1,000-result search limit](https://docs.github.com/en/rest/search/search#about-search).
+A failed page can be retried with the alert's **Retry** button, including when
+the first request fails, or by scrolling to the bottom again. Already loaded
+repositories are kept, duplicate repository IDs are ignored, and repositories
+without descriptions still appear in the list. Requests are unauthenticated,
+so GitHub's search rate limits apply.
 
 ### Xcode Template ( xctemplate )
 

@@ -1,0 +1,33 @@
+name: iOS Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies
+        run: |
+          gem install cocoapods -v 1.16.2 --no-document
+          pod _1.16.2_ install
+      - name: Run regression tests
+        run: |
+          xcodebuild test \
+            -workspace RxSwiftMVVM.xcworkspace \
+            -scheme RxSwiftMVVM \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO

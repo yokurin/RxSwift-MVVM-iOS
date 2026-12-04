@@ -22,6 +22,23 @@ target 'RxSwiftMVVM' do
 end
 
 post_install do |installer|
+    # RxCocoa 4.x forwarding initializers fail to compile with modern Swift.
+    # Inherit the superclass initializer instead, as described upstream:
+    # https://github.com/ReactiveX/RxSwift/issues/2515#issuecomment-1534565610
+    # Keep this workaround limited to the locked legacy releases.
+    rx_cocoa = installer.pod_targets.find { |target| target.pod_name == 'RxCocoa' }
+    if rx_cocoa && %w[4.4.0 4.5.0].include?(rx_cocoa.root_spec.version.to_s)
+        initializer = "    override init(cellFactory: @escaping CellFactory) {\n        super.init(cellFactory: cellFactory)\n    }\n"
+        %w[Table Collection].each do |view|
+            path = installer.sandbox.root.join('RxCocoa', 'RxCocoa', 'iOS', 'DataSources', "Rx#{view}ViewReactiveArrayDataSource.swift")
+            source = File.read(path)
+            next unless source.include?(initializer)
+
+            File.chmod(File.stat(path).mode | 0200, path)
+            File.write(path, source.sub(initializer, ''))
+        end
+    end
+
     minimum_ios_version = Gem::Version.new('12.2')
     installer.pods_project.build_configurations.each do |config|
         config.build_settings.delete('CODE_SIGNING_ALLOWED')

@@ -16,6 +16,10 @@ extension GitHubApi {
 
     struct SearchRequest: GitHubRequest {
 
+        static let pageSize = 100
+        // GitHub's search API exposes at most 1,000 results per query.
+        static let maximumPage = 1000 / pageSize
+
         // MARK: - Initialize
         let language: String
         let page: Int
@@ -34,6 +38,7 @@ extension GitHubApi {
             params["q"] = language
             params["sort"] = "stars"
             params["page"] = "\(page)"
+            params["per_page"] = SearchRequest.pageSize
             return params
         }
 

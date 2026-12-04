@@ -10,7 +10,6 @@ import UIKit
 import RxCocoa
 import RxSwift
 import WebKit
-import RxWebKit
 
 final class DetailViewController: UIViewController {
 
@@ -34,7 +33,8 @@ final class DetailViewController: UIViewController {
             .bind(to: navigationItem.rx.title)
             .disposed(by: disposeBag)
 
-        webView.rx.loading
+        webView.rx.observeWeakly(Bool.self, "loading")
+            .map { $0 ?? false }
             .observeOn(MainScheduler.asyncInstance)
             .bind(to: indicatorView.rx.isAnimating)
             .disposed(by: disposeBag)

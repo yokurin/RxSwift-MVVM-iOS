@@ -48,39 +48,51 @@ final class ListViewModel: ListViewModelType, ListViewModelInputs, ListViewModel
     private let searchAction: Action<Int, [GitHubRepository]>
     private let disposeBag = DisposeBag()
 
-    init(language: String) {
+    init(language: String,
+         search: @escaping (GitHubApi.SearchRequest) -> Observable<[GitHubRepository]> = {
+             Session.shared.rx.response($0)
+         }) {
+        let hasMorePages = BehaviorRelay<Bool>(value: true)
         self.navigationBarTitle = Observable.just("\(language) Repositories")
-        self.searchAction = Action { page in
-            return Session.shared.rx.response(GitHubApi.SearchRequest(language: language, page: page))
+        self.searchAction = Action(enabledIf: hasMorePages.asObservable()) { page in
+            return search(GitHubApi.SearchRequest(language: language, page: page))
+                .observeOn(MainScheduler.instance)
         }
         let response = BehaviorRelay<[GitHubRepository]>(value: [])
         self.gitHubRepositories = response.asObservable()
 
-        self.isLoading = searchAction.executing.startWith(false)
-        self.error = searchAction.errors.map { _ in NSError(domain: "Network Error", code: 0, userInfo: nil) }
+        self.isLoading = searchAction.executing.distinctUntilChanged()
+        self.error = searchAction.errors.flatMap { actionError -> Observable<NSError> in
+            guard case .underlyingError(let error) = actionError else { return .empty() }
+            if let sessionError = error as? SessionTaskError {
+                switch sessionError {
+                case .connectionError(let underlying), .requestError(let underlying), .responseError(let underlying):
+                    return .just(underlying as NSError)
+                }
+            }
+            return .just(error as NSError)
+        }
 
         searchAction.elements
-            .withLatestFrom(response) { ($0, $1) }
-            .map { $0.1 + $0.0 }
-            .bind(to: response)
+            .subscribe(onNext: { [weak self] repositories in
+                guard let self = self else { return }
+
+                // Star rankings can change between pages; keep each repository once.
+                var ids = Set(response.value.map { $0.id })
+                let newRepositories = repositories.filter { ids.insert($0.id).inserted }
+                let nextPage = self.page.value + 1
+                self.page.accept(nextPage)
+                hasMorePages.accept(repositories.count == GitHubApi.SearchRequest.pageSize
+                    && nextPage <= GitHubApi.SearchRequest.maximumPage)
+                response.accept(response.value + newRepositories)
+            })
             .disposed(by: disposeBag)
 
-        searchAction.elements
+        Observable.merge(fetchTrigger, reachedBottomTrigger)
+            .observeOn(MainScheduler.instance)
+            .withLatestFrom(searchAction.enabled)
+            .filter { $0 }
             .withLatestFrom(page)
-            .map { $0 + 1 }
-            .bind(to: page)
-            .disposed(by: disposeBag)
-
-        fetchTrigger
-            .withLatestFrom(page)
-            .bind(to: searchAction.inputs)
-            .disposed(by: disposeBag)
-
-        reachedBottomTrigger
-            .withLatestFrom(isLoading)
-            .filter { !$0 }
-            .withLatestFrom(page)
-            .filter { $0 < 5 }
             .bind(to: searchAction.inputs)
             .disposed(by: disposeBag)
     }

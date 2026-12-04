@@ -39,7 +39,7 @@ final class ListViewController: UIViewController {
                 let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "subtitle")
                 cell.textLabel?.text = "\(githubRepository.fullName)"
                 cell.detailTextLabel?.textColor = UIColor.lightGray
-                cell.detailTextLabel?.text = "\(githubRepository.description)"
+                cell.detailTextLabel?.text = githubRepository.description ?? "No description provided."
                 return cell
             }
             .disposed(by: disposeBag)
@@ -67,8 +67,11 @@ final class ListViewController: UIViewController {
         viewModel.outputs.error
             .observeOn(MainScheduler.instance)
             .subscribe(onNext: { [weak self] in
-                let ac = UIAlertController(title: "Error \($0)", message: nil, preferredStyle: .alert)
-                ac.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
+                let ac = UIAlertController(title: "Unable to Load Repositories", message: $0.localizedDescription, preferredStyle: .alert)
+                ac.addAction(UIAlertAction(title: "Cancel", style: .cancel, handler: nil))
+                ac.addAction(UIAlertAction(title: "Retry", style: .default) { [weak self] _ in
+                    self?.viewModel.inputs.reachedBottomTrigger.onNext(())
+                })
                 self?.present(ac, animated: true)
             })
             .disposed(by: disposeBag)

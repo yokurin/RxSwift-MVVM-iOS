@@ -1,0 +1,49 @@
+name: iOS Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies
+        run: |
+          gem install cocoapods -v 1.16.2 --no-document
+          pod _1.16.2_ install
+      - name: Capture generated CocoaPods changes
+        run: |
+          git add -A -- Podfile.lock Pods
+          git diff --cached --binary -- Podfile.lock Pods > "$RUNNER_TEMP/cocoapods-generated.patch"
+      - name: Upload generated CocoaPods changes
+        uses: actions/upload-artifact@v7
+        with:
+          name: cocoapods-generated
+          path: ${{ runner.temp }}/cocoapods-generated.patch
+          retention-days: 7
+          if-no-files-found: error
+      - name: Prepare iOS Simulator
+        id: simulator
+        run: bash Scripts/prepare-ios-simulator.sh
+      - name: Run regression tests
+        run: |
+          xcodebuild test \
+            -workspace RxSwiftMVVM.xcworkspace \
+            -scheme RxSwiftMVVM \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_UDID" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO

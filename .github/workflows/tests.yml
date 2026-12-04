@@ -23,11 +23,16 @@ jobs:
         run: |
           gem install cocoapods -v 1.16.2 --no-document
           pod _1.16.2_ install
+      - name: Prepare iOS Simulator
+        id: simulator
+        run: bash Scripts/prepare-ios-simulator.sh
       - name: Run regression tests
         run: |
           xcodebuild test \
             -workspace RxSwiftMVVM.xcworkspace \
             -scheme RxSwiftMVVM \
-            -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_UDID" \
+            -parallel-testing-enabled NO \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO

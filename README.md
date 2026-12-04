@@ -46,7 +46,9 @@ xcodebuild test \
 ```
 
 Choose an installed simulator when running locally. The GitHub Actions workflow
-uses Xcode 16.4 on macOS 15. Library versions remain pinned by `Podfile.lock`;
+uses Xcode 16.4 on macOS 15. It selects an available simulator for that Xcode's
+SDK, creates an iPhone device when needed, and downloads the matching runtime
+only if it is missing. Library versions remain pinned by `Podfile.lock`;
 use `pod install` to preserve them.
 
 ### Search behavior
@@ -66,6 +68,7 @@ WIP ...
 ## Requirements
 
 - Xcode 10.2+
+- iOS 12.2+
 - Swift 5.0+
 
 ## Installation
